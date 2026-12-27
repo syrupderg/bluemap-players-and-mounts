@@ -2,6 +2,20 @@
 
 The text below the number of a version is also the text of its release on GitHub.
 
+## 1.1.0
+
+**New: a plugin for Paper, Purpur, Spigot and SpongeVanilla.** It shows the same as the mod. This is also the first version that is not a beta.
+
+- Download the file that ends with `-plugin.jar` and put it into the `plugins` folder, or into the `mods` folder on SpongeVanilla.
+- It works on Paper for Minecraft 26.1.1 to 26.4.1, and on Purpur, Spigot and SpongeVanilla for Minecraft 26.1.2 to 26.4.1.
+- It needs BlueMap 5.27 or newer and Java 25.
+- Players who are hidden by a vanish plugin are not shown on the map.
+- Folia is not supported.
+
+Only Paper on Minecraft 26.4.1 was tested with a real player so far. The other servers were only tested with simulated players, and not in every version. Please [report everything that looks wrong](https://github.com/syrupderg/bluemap-players-and-mounts/issues).
+
+The other file is the mod for Fabric, NeoForge and Forge. Nothing changed for its users.
+
 ## 1.0.0
 
 The first public version. **This is a beta**, so please [report everything that looks wrong](https://github.com/syrupderg/bluemap-players-and-mounts/issues), with your versions of Minecraft and BlueMap and the log of your server.

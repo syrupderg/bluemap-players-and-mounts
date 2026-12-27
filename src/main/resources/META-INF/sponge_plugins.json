@@ -1,0 +1,40 @@
+{
+  "loader": {
+    "name": "java_plain",
+    "version": "1.0"
+  },
+  "license": "GPL-3.0-only",
+  "plugins": [
+    {
+      "id": "bluemap_players_and_mounts",
+      "name": "BlueMap Players & Mounts",
+      "version": "${version}",
+      "entrypoint": "dev.syrup.bpm.SpongeEntrypoint",
+      "description": "Live 3D players on BlueMap, with their mounts, boats and minecarts.",
+      "links": {
+        "homepage": "https://github.com/syrupderg/bluemap-players-and-mounts",
+        "source": "https://github.com/syrupderg/bluemap-players-and-mounts",
+        "issues": "https://github.com/syrupderg/bluemap-players-and-mounts/issues"
+      },
+      "contributors": [
+        {
+          "name": "syrupderg"
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "spongeapi",
+          "version": "19.0.0",
+          "load-order": "undefined",
+          "optional": false
+        },
+        {
+          "id": "bluemap",
+          "version": "5.27",
+          "load-order": "after",
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

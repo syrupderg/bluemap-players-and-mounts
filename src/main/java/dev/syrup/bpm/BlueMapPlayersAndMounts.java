@@ -83,6 +83,7 @@ public class BlueMapPlayersAndMounts {
     private final AtomicReference<BlueMapAPI> blueMapApi = new AtomicReference<>(null);
     private int tickCounter = 0;
     private final ModLoader loader;
+    private final java.util.function.Consumer<BlueMapAPI> enableListener = this::onBlueMapEnabled, disableListener = this::onBlueMapDisabled;
     private Path skinsDirPath = null;
 
     private static final Pattern MOJANG_TEXTURE_URL = Pattern.compile("https?://textures\\.minecraft\\.net/texture/([0-9a-fA-F]{1,64})");
@@ -188,8 +189,8 @@ public class BlueMapPlayersAndMounts {
         }, 5, 5, TimeUnit.SECONDS);
 
         // Register BlueMap API listeners
-        BlueMapAPI.onEnable(this::onBlueMapEnabled);
-        BlueMapAPI.onDisable(this::onBlueMapDisabled);
+        BlueMapAPI.onEnable(enableListener);
+        BlueMapAPI.onDisable(disableListener);
 
         // Register Server Tick to update player positions
         loader.onServerTick(server -> {
@@ -201,6 +202,16 @@ public class BlueMapPlayersAndMounts {
         });
     }
 
+    /** Only needed for plugins, because those can be unloaded while the server is running. */
+    void stop() {
+        BlueMapAPI.unregisterListener(enableListener);
+        BlueMapAPI.unregisterListener(disableListener);
+        BlueMapAPI api = this.blueMapApi.get();
+        if (api != null) onBlueMapDisabled(api);
+        ioExecutor.shutdownNow();
+        skinExecutor.shutdownNow();
+    }
+
     private void onBlueMapEnabled(BlueMapAPI api) {
         this.blueMapApi.set(api);
         LOGGER.info("[BlueMap-Players-And-Mounts] BlueMap detected! Setting up web assets...");
@@ -208,7 +219,7 @@ public class BlueMapPlayersAndMounts {
         ensureVehicleSuppressionPack();
 
         try {
-            this.hidingRules = PlayerHidingRules.load(loader.configDir().resolve("bluemap"));
+            this.hidingRules = PlayerHidingRules.load(loader.blueMapConfigDir());
         } catch (Exception e) {
             LOGGER.warn("[BlueMap-Players-And-Mounts] Could not read BlueMap's plugin config, using its default player-hiding options", e);
         }
@@ -234,7 +245,7 @@ public class BlueMapPlayersAndMounts {
             api.getWebApp().registerStyle("bluemap-players-and-mounts/players-and-mounts.css?v=" + contentHash(styleTarget));
 
             try {
-                GameTextures.extract(assetDir.resolve("textures"), loader.configDir().resolve("bluemap"), webRoot);
+                GameTextures.extract(assetDir.resolve("textures"), loader.blueMapConfigDir(), webRoot);
             } catch (Exception e) {
                 LOGGER.error("[BlueMap-Players-And-Mounts] Could not copy the textures of Minecraft", e);
             }
@@ -353,7 +364,7 @@ public class BlueMapPlayersAndMounts {
         Map<ServerLevel, LevelMeta> levelMetaCache = new HashMap<>();
         java.util.function.Function<ServerLevel, LevelMeta> getLevelMeta = lvl -> levelMetaCache.computeIfAbsent(lvl, l -> {
             String dim = l.dimension().identifier().toString();
-            List<String> maps = api.getWorld(l)
+            List<String> maps = api.getWorld(loader.blueMapWorld(l))
                     .map(w -> w.getMaps().stream().map(BlueMapMap::getId).toList())
                     .orElse(List.of());
             return new LevelMeta(dim, maps);
@@ -703,6 +714,7 @@ public class BlueMapPlayersAndMounts {
     private boolean isPlayerHidden(BlueMapAPI api, ServerPlayer player) {
         if (!api.getWebApp().getPlayerVisibility(player.getUUID())) return true;
         if (player.isInvisible() || player.isSpectator()) return true;
+        if (hidingRules.hideVanished() && loader.isVanished(player)) return true;
 
         var lightEngine = player.level().getLightEngine();
         return hidingRules.hides(
@@ -1513,17 +1525,7 @@ public class BlueMapPlayersAndMounts {
     }
 
     private Path resolvePacksDir() {
-        Path configDir = loader.configDir();
-        Path packs = configDir.resolve("bluemap").resolve("packs");
-        if (Files.exists(packs)) return packs;
-
-        Path alt = Path.of("config", "bluemap", "packs");
-        if (Files.exists(alt)) return alt;
-
-        Path rootPacks = Path.of("bluemap", "packs");
-        if (Files.exists(rootPacks)) return rootPacks;
-
-        return packs;
+        return loader.blueMapConfigDir().resolve("packs");
     }
 
     /** A resource pack that replaces the models of BlueMapEntities for everything this mod draws with empty ones. */

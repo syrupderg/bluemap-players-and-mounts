@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 public record PlayerHidingRules(
         boolean livePlayerMarkers,
         boolean hideSneaking,
+        boolean hideVanished,
         Set<String> hiddenGameModes,
         int hideBelowSkyLight,
         int hideBelowBlockLight
@@ -42,6 +43,7 @@ public record PlayerHidingRules(
         return new PlayerHidingRules(
                 bool(content, "live-player-markers", true),
                 bool(content, "hide-sneaking", false),
+                bool(content, "hide-vanished", true),
                 Set.copyOf(gameModes),
                 integer(content, "hide-below-sky-light"),
                 integer(content, "hide-below-block-light")

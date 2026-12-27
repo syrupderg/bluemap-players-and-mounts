@@ -2,7 +2,7 @@
 
 ![BlueMap Players & Mounts](https://raw.githubusercontent.com/syrupderg/bluemap-players-and-mounts/main/banner.png)
 
-A mod for Fabric, NeoForge and Forge servers that shows live 3D players on your [BlueMap](https://bluemap.bluecolored.de/), with their mounts, boats and minecarts. Everything is animated and moves like in the game.
+A mod for Fabric, NeoForge and Forge servers, and a plugin for Paper, Purpur, Spigot and Sponge servers, that shows live 3D players on your [BlueMap](https://bluemap.bluecolored.de/), with their mounts, boats and minecarts. Everything is animated and moves like in the game.
 
 This is an unofficial add-on, it is not made by the developers of BlueMap.
 
@@ -10,7 +10,7 @@ This is an unofficial add-on, it is not made by the developers of BlueMap.
 
 ![A sleeping and a sitting player at a campfire at night](https://raw.githubusercontent.com/syrupderg/bluemap-players-and-mounts/main/gallery2.png)
 
-> **This is a beta.** If something looks wrong, please [open an issue](https://github.com/syrupderg/bluemap-players-and-mounts/issues).
+If something looks wrong, please [open an issue](https://github.com/syrupderg/bluemap-players-and-mounts/issues).
 
 ## Features
 
@@ -29,26 +29,35 @@ This is an unofficial add-on, it is not made by the developers of BlueMap.
 | | |
 |---|---|
 | Java | 25 or newer |
-| [BlueMap](https://bluemap.bluecolored.de/) | 5.27 or newer, for your mod loader and your version of Minecraft |
+| [BlueMap](https://bluemap.bluecolored.de/) | 5.27 or newer, for your server and your version of Minecraft |
 | [Fabric](https://fabricmc.net/use/server/) | Minecraft 26.1 to 26.4.1, with [Fabric API](https://modrinth.com/mod/fabric-api) and Fabric Loader 0.20.1 or newer |
 | or [NeoForge](https://neoforged.net/) | Minecraft 26.1 to 26.4.1 |
 | or [Forge](https://files.minecraftforge.net/) | Minecraft 26.1 to 26.3 |
+| or [Paper](https://papermc.io/) | Minecraft 26.1.1 to 26.4.1 |
+| or [Purpur](https://purpurmc.org/) | Minecraft 26.1.2 to 26.4.1 |
+| or [Spigot](https://www.spigotmc.org/) | Minecraft 26.1.2 to 26.4.1 |
+| or [SpongeVanilla](https://spongepowered.org/) | Minecraft 26.1.2 to 26.4.1 |
 
-The same file works on all of them.
+There are two files:
 
-The mod is only needed on the server. Players and visitors of the map don't have to install anything.
+- `bluemap-players-and-mounts-<version>.jar` is the mod for Fabric, NeoForge and Forge
+- `bluemap-players-and-mounts-<version>-plugin.jar` is the plugin for Paper, Purpur, Spigot and SpongeVanilla
+
+Folia is not supported.
+
+It is only needed on the server. Players and visitors of the map don't have to install anything.
 
 ## Installation
 
 1. Install BlueMap and make sure that your map works.
-2. Put this mod into the `mods` folder of your server. On Fabric, you also need Fabric API there.
+2. Put the mod into the `mods` folder of your server, or the plugin into the `plugins` folder. On SpongeVanilla, the plugin belongs into the `mods` folder. On Fabric, you also need Fabric API.
 3. Restart the server and reload the map in your browser.
 
 The textures are taken from the Minecraft client that BlueMap downloads, so `accept-download` has to be `true` in BlueMap's `core.conf`. BlueMap needs that anyway.
 
 ## Configuration
 
-The settings are in `config/bluemap-players-and-mounts.json`. Restart the server after changing them.
+The settings are in `config/bluemap-players-and-mounts.json`, or in `plugins/BlueMapPlayersAndMounts/bluemap-players-and-mounts.json` on Paper, Purpur and Spigot. Restart the server after changing them.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -81,6 +90,8 @@ All of them are inside of `vehicles`:
 
 For this, a small resource pack called `bpm-vehicle-suppression` is created in BlueMap's `packs` folder. It hides the mounts and vehicles of BlueMap Entities.
 
+On Paper, Purpur and Spigot, BlueMap Entities has to be in `plugins/BlueMap/packs`, not in `plugins`. On SpongeVanilla, it has to be in `config/bluemap/packs`.
+
 Run `/bluemap force-update` once after you installed or removed one of the mods, or changed the options above. Otherwise old mobs stay on the map until BlueMap updates it. This can take a while on big maps.
 
 With `standaloneVehicles` set to `"false"`, BlueMap Entities draws the mounts and vehicles too, so the ones that somebody is riding can be on the map twice.
@@ -93,6 +104,7 @@ Players are hidden if
 
 - BlueMap hides them, for example with `hide-sneaking`, `hidden-game-modes` or `live-player-markers` in BlueMap's `plugin.conf`
 - they are invisible or in spectator mode
+- a vanish plugin hides them (only on Paper, Purpur, Spigot and SpongeVanilla, and not if `hide-vanished` is `false` in BlueMap's `plugin.conf`)
 - they are in a world without a map
 
 The mount or vehicle of a hidden player is hidden as well.
@@ -116,7 +128,7 @@ The mount or vehicle of a hidden player is hidden as well.
 ./gradlew build
 ```
 
-The mod is then in `build/libs`. You need Java 25.
+The mod and the plugin are then in `build/libs`. You need Java 25.
 
 To release a new version, change `version` in `gradle.properties`, describe it in `CHANGELOG.md` and push both to `main`. GitHub then builds it and creates the release.
 

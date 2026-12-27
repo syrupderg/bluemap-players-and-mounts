@@ -30,6 +30,29 @@ repositories {
 			includeGroup "net.minecraftforge"
 		}
 	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Paper"
+				url = "https://repo.papermc.io/repository/maven-public/"
+			}
+		}
+		filter {
+			includeGroup "io.papermc.paper"
+		}
+	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Sponge"
+				url = "https://repo.spongepowered.org/repository/maven-public/"
+			}
+		}
+		filter {
+			includeModule("org.spongepowered", "spongeapi")
+			includeModule("org.spongepowered", "plugin-spi")
+		}
+	}
 }
 
 dependencies {
@@ -52,13 +75,24 @@ dependencies {
 	compileOnly("net.minecraftforge:fmlcore:${project.forge_version}") { transitive = false }
 	compileOnly("net.minecraftforge:fmlloader:${project.forge_version}") { transitive = false }
 	compileOnly("net.minecraftforge:eventbus:${project.forge_eventbus_version}") { transitive = false }
+
+	// Only for PluginEntrypoint
+	compileOnly("io.papermc.paper:paper-api:${project.paper_api_version}") { transitive = false }
+	compileOnly("net.kyori:adventure-api:${project.paper_adventure_version}") { transitive = false }
+	compileOnly("net.kyori:adventure-key:${project.paper_adventure_version}") { transitive = false }
+	compileOnly("net.kyori:examination-api:${project.paper_examination_version}") { transitive = false }
+
+	// Only for SpongeEntrypoint
+	compileOnly("org.spongepowered:spongeapi:${project.sponge_api_version}") { transitive = false }
+	compileOnly("org.spongepowered:plugin-spi:${project.sponge_plugin_spi_version}") { transitive = false }
+	compileOnly("org.spongepowered:configurate-core:${project.sponge_configurate_version}") { transitive = false }
 }
 
 processResources {
 	def version = project.version
 	inputs.property "version", version
 
-	filesMatching(["fabric.mod.json", "META-INF/neoforge.mods.toml", "META-INF/mods.toml"]) {
+	filesMatching(["fabric.mod.json", "META-INF/neoforge.mods.toml", "META-INF/mods.toml", "plugin.yml", "META-INF/sponge_plugins.json"]) {
 		expand "version": version
 	}
 }
@@ -77,14 +111,39 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
+// The code is the same for mods and plugins, except for the classes and files that start it
+def pluginOnly = ["dev/syrup/bpm/PluginEntrypoint*", "dev/syrup/bpm/SpongeEntrypoint*", "plugin.yml", "META-INF/sponge_plugins.json"]
+def modOnly = ["dev/syrup/bpm/FabricEntrypoint*", "dev/syrup/bpm/NeoForgeEntrypoint*", "dev/syrup/bpm/ForgeEntrypoint*",
+			   "fabric.mod.json", "*.mixins.json", "META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "assets/**"]
+
 jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
 
+	exclude pluginOnly
 	from("LICENSE") {
 		rename { "${it}_$projectName"}
 	}
 }
+
+def pluginJar = tasks.register("pluginJar", Jar) {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	description = "The jar for Paper, Spigot and Sponge"
+	group = "build"
+	archiveClassifier = "plugin"
+	from(sourceSets.main.output) {
+		exclude modOnly
+	}
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+	// Tells Paper that the names of Minecraft's classes are already the ones of the server
+	manifest.attributes "paperweight-mappings-namespace": "mojang"
+}
+
+assemble.dependsOn pluginJar
 
 // configure the maven publication
 publishing {

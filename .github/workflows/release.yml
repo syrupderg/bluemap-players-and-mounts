@@ -14,8 +14,8 @@ permissions:
 concurrency: release
 
 env:
-  # Change this to false when the mod is no longer a beta
-  PRERELEASE: true
+  # Change this to true to release a beta
+  PRERELEASE: false
 
 jobs:
   release:
@@ -64,5 +64,5 @@ jobs:
             echo "::error::CHANGELOG.md has no section \"## $VERSION\""
             exit 1
           fi
-          gh release create "v$VERSION" "build/libs/bluemap-players-and-mounts-$VERSION.jar" \
+          gh release create "v$VERSION" "build/libs/bluemap-players-and-mounts-$VERSION.jar" "build/libs/bluemap-players-and-mounts-$VERSION-plugin.jar" \
             --title "BlueMap Players & Mounts $VERSION" --notes-file notes.md --target "$GITHUB_SHA" --prerelease="$PRERELEASE"

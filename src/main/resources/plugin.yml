@@ -1,0 +1,9 @@
+name: BlueMapPlayersAndMounts
+main: dev.syrup.bpm.PluginEntrypoint
+version: "${version}"
+api-version: "26.1"
+description: Live 3D players on BlueMap, with their mounts, boats and minecarts.
+author: syrupderg
+website: https://github.com/syrupderg/bluemap-players-and-mounts
+depend: [BlueMap]
+softdepend: [BlueMapEntities]
