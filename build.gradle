@@ -120,6 +120,7 @@ jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
 
+	archiveClassifier = "mod"
 	exclude pluginOnly
 	from("LICENSE") {
 		rename { "${it}_$projectName"}

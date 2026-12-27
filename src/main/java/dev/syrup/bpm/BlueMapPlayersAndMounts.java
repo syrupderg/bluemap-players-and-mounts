@@ -112,6 +112,9 @@ public class BlueMapPlayersAndMounts {
     private EntityMemory memory;
     private MinecraftServer memoryServer;
     private Set<UUID> publishedUnloaded;
+    private List<PlayerData> publishedMannequins = List.of();
+    /** If a mannequin that is not loaded has a skin, cape or elytra that is not downloaded yet. */
+    private boolean isUnloadedSkinMissing = false;
     private long unloadedVersion = 0;
     private volatile boolean isPublishing = false;
 
@@ -164,6 +167,10 @@ public class BlueMapPlayersAndMounts {
         "zombie_nautilus",
         "happy_ghast"
     };
+
+    /** What the web-app has a model for, see extractVehicleData. Nothing else is published as a vehicle, it could even be a hidden player. */
+    private static final Set<String> VEHICLE_TYPES = Set.of("boat", "minecart", "cushion", "horse", "donkey", "mule", "skeleton_horse", "zombie_horse",
+            "llama", "trader_llama", "pig", "strider", "camel", "camel_husk", "nautilus", "zombie_nautilus", "happy_ghast");
 
     BlueMapPlayersAndMounts(ModLoader loader) {
         this.loader = loader;
@@ -400,7 +407,7 @@ public class BlueMapPlayersAndMounts {
             mannequins = found;
         }
         for (Mannequin mannequin : mannequins) {
-            if (!mannequin.isAlive() || mannequin.isInvisible() || isCarryingAny(mannequin.getRootVehicle(), hiddenPlayers)) continue;
+            if (!mannequin.isAlive() || mannequin.isInvisible() || isRidingWithAny(mannequin, hiddenPlayers)) continue;
             if (!(mannequin.level() instanceof ServerLevel level)) continue;
             LevelMeta meta = getLevelMeta.apply(level);
             if (meta.mapIds().isEmpty()) continue;
@@ -427,7 +434,7 @@ public class BlueMapPlayersAndMounts {
                 vehicles = found;
             }
             for (Entity vehicle : vehicles) {
-                if (!isTrackedVehicle(vehicle) || isCarryingAny(vehicle, hiddenPlayers) || !(vehicle.level() instanceof ServerLevel level)) continue;
+                if (!isTrackedVehicle(vehicle) || isRidingWithAny(vehicle, hiddenPlayers) || !(vehicle.level() instanceof ServerLevel level)) continue;
                 LevelMeta meta = getLevelMeta.apply(level);
                 if (meta.mapIds().isEmpty()) continue;
                 addData(vehiclesData, vehicle, () -> {
@@ -474,14 +481,15 @@ public class BlueMapPlayersAndMounts {
         Map<UUID, EntityMemory.Entry> unloaded = memory.update(seenIds, tickCounter % 30 == 0, levels::get);
 
         // At most every 5 seconds, because it can change all the time while a player explores the world
-        if (!unloaded.keySet().equals(publishedUnloaded) && (publishedUnloaded == null || time - unloadedVersion >= 5000)) {
+        if (publishedUnloaded == null || time - unloadedVersion >= 5000 && isUnloadedChanged(unloaded, maps)) {
             List<VehicleData> vehicles = EntityMemory.vehicles(unloaded.values(), maps);
-            Map<String, Object> content = Map.of(
-                    "vehicles", vehicles,
-                    "mannequins", withVehicleIds(rememberedMannequins(unloaded.values(), maps), vehicles)
-            );
+            boolean isSkinMissing = unloaded.values().stream().anyMatch(this::isSkinMissing); // before they are used, one could be done in between
+            List<PlayerData> mannequins = rememberedMannequins(unloaded.values(), maps);
+            Map<String, Object> content = Map.of("vehicles", vehicles, "mannequins", withVehicleIds(mannequins, vehicles));
             if (unloadedFile.publish(content, time)) {
                 publishedUnloaded = Set.copyOf(unloaded.keySet());
+                publishedMannequins = mannequins;
+                isUnloadedSkinMissing = isSkinMissing;
                 unloadedVersion = time;
             }
         }
@@ -494,6 +502,18 @@ public class BlueMapPlayersAndMounts {
         playersData.addAll(rememberedMannequins(rest, maps));
 
         if (tickCounter % 6000 == 0) saveMemory();
+    }
+
+    private boolean isUnloadedChanged(Map<UUID, EntityMemory.Entry> unloaded, java.util.function.Function<String, List<String>> maps) {
+        if (!unloaded.keySet().equals(publishedUnloaded)) return true;
+        return isUnloadedSkinMissing && !rememberedMannequins(unloaded.values(), maps).equals(publishedMannequins);
+    }
+
+    private boolean isSkinMissing(EntityMemory.Entry entry) {
+        PlayerData mannequin = entry.mannequin();
+        return mannequin != null && (mannequin.skinUrl() != null && cachedSkin(mannequin.skinUrl()) == null
+                || mannequin.cape() != null && stillCached(mannequin.cape()) == null
+                || mannequin.elytra() != null && stillCached(mannequin.elytra()) == null);
     }
 
     private List<PlayerData> rememberedMannequins(Iterable<EntityMemory.Entry> entries, java.util.function.Function<String, List<String>> maps) {
@@ -725,10 +745,12 @@ public class BlueMapPlayersAndMounts {
         );
     }
 
-    /** The vehicle of a hidden player would reveal their position. */
-    private static boolean isCarryingAny(Entity vehicle, Set<UUID> players) {
-        if (players.isEmpty() || !vehicle.isVehicle()) return false;
-        for (Entity passenger : vehicle.getIndirectPassengers()) {
+    /** The vehicle of a hidden player, and everything else that rides on it or on the player, would reveal their position. */
+    private static boolean isRidingWithAny(Entity entity, Set<UUID> players) {
+        if (players.isEmpty() || !entity.isVehicle() && !entity.isPassenger()) return false;
+        Entity root = entity.getRootVehicle();
+        if (players.contains(root.getUUID())) return true;
+        for (Entity passenger : root.getIndirectPassengers()) {
             if (players.contains(passenger.getUUID())) return true;
         }
         return false;
@@ -863,7 +885,7 @@ public class BlueMapPlayersAndMounts {
                     lvl = Integer.parseInt(blockState.properties().get("level"));
                 }
             } catch (Throwable ignored) {}
-            asset = "light_" + String.format("%02d", lvl);
+            asset = "light_" + String.format(Locale.ROOT, "%02d", lvl);
         } else if ("minecraft:test_block".equals(id)) {
             String mode = "start";
             try {
@@ -963,13 +985,17 @@ public class BlueMapPlayersAndMounts {
 
     private boolean isTrackedVehicle(Entity entity) {
         if (entity == null || !entity.isAlive()) return false;
-        if (entity.isVehicle()) return true;
         if (entity instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat) return true;
         if (entity instanceof net.minecraft.world.entity.vehicle.minecart.AbstractMinecart) return true;
         if (OlderVersions.isCushion(entity)) return true;
 
         if (!isMount(entity)) return false;
-        return config.vehicles.showUntamedMobs || isTamedOrEquipped((LivingEntity) entity);
+        return config.vehicles.showUntamedMobs || entity.isVehicle() || isTamedOrEquipped((LivingEntity) entity);
+    }
+
+    /** If something that was saved can be shown. Older versions also saved players and other mobs that something was riding on. */
+    static boolean isKnown(VehicleData vehicle) {
+        return vehicle == null || VEHICLE_TYPES.contains(vehicle.type());
     }
 
     private static boolean isMount(Entity entity) {
@@ -1154,6 +1180,8 @@ public class BlueMapPlayersAndMounts {
                 variant = "white";
             }
         }
+
+        if (!VEHICLE_TYPES.contains(type)) return null;
 
         // Horse armor
         if (v instanceof net.minecraft.world.entity.animal.equine.Horse || v instanceof net.minecraft.world.entity.animal.equine.ZombieHorse) {

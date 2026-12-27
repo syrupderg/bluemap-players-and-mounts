@@ -62,6 +62,8 @@ final class EntityMemory {
         try {
             SaveFile saved = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), SaveFile.class);
             if (saved != null && settings.equals(saved.settings()) && saved.entities() != null) entries.putAll(saved.entities());
+            entries.values().removeIf(entry -> !BlueMapPlayersAndMounts.isKnown(entry.vehicle())
+                    || entry.mannequin() != null && !BlueMapPlayersAndMounts.isKnown(entry.mannequin().vehicleData()));
         } catch (Exception e) {
             LOGGER.warn("[BlueMap-Players-And-Mounts] Could not read {}. Mounts and vehicles are only on the map again after a player was near them.", file, e);
         }

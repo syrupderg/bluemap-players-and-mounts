@@ -1661,7 +1661,7 @@
                 const holder = new Three.Group();
                 holder.visible = name === "default";
                 (name === "eye" ? equipGroups.vanilla_root : isRight ? equipGroups.rightHand : equipGroups.leftHand).add(holder);
-                renderHeldItem(holder, item, isRight, instance.data?.skinUrl, instance, changes);
+                renderHeldItem(holder, item, isRight, instance, changes);
                 looks[name] = holder;
             }
             instance.heldItems.push({ isRight, looks });
@@ -1764,7 +1764,7 @@
             group.add(holder);
         }
 
-        function renderHeldItem(group, item, isRightArm, playerSkinUrl, instance, changes = {}) {
+        function renderHeldItem(group, item, isRightArm, instance, changes = {}) {
             if (!item || !item.id) return;
             const cleanId = item.id.replace(/^minecraft:/, "");
 
@@ -1961,7 +1961,7 @@
                         );
                         group.add(headGroup);
 
-                        const skinPath = (item.asset && item.asset.startsWith("http")) ? item.asset : (playerSkinUrl || "textures/items/player_head.png");
+                        const skinPath = item.asset?.startsWith("http") ? item.asset : "textures/items/player_head.png"; // without an owner it is Steve's
                         const loadPromise = skinPath.startsWith("http")
                             ? loadSkinTexture(skinPath).then(res => res ? res.texture : null)
                             : loadItemTexture(skinPath);

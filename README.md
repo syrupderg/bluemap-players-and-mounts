@@ -40,7 +40,7 @@ If something looks wrong, please [open an issue](https://github.com/syrupderg/bl
 
 There are two files:
 
-- `bluemap-players-and-mounts-<version>.jar` is the mod for Fabric, NeoForge and Forge
+- `bluemap-players-and-mounts-<version>-mod.jar` is the mod for Fabric, NeoForge and Forge
 - `bluemap-players-and-mounts-<version>-plugin.jar` is the plugin for Paper, Purpur, Spigot and SpongeVanilla
 
 Folia is not supported.
