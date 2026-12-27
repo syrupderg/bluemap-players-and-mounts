@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "GPL-3.0-only"
+issueTrackerURL = "https://github.com/syrupderg/bluemap-players-and-mounts/issues"
+
+[[mods]]
+modId = "bluemap_players_and_mounts"
+version = "${version}"
+displayName = "BlueMap Players & Mounts"
+description = "Live 3D players on BlueMap, with their mounts, boats and minecarts."
+authors = "syrupderg"
+displayURL = "https://github.com/syrupderg/bluemap-players-and-mounts"
+logoFile = "assets/bluemap-players-and-mounts/icon.png"
+
+[[dependencies.bluemap_players_and_mounts]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.1,26.5)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.bluemap_players_and_mounts]]
+modId = "bluemap"
+type = "required"
+versionRange = "[5.27,)"
+ordering = "AFTER"
+side = "BOTH"

@@ -1,0 +1,68 @@
+# Creates a release when the version in gradle.properties is a new one. Its text is the section of the version in CHANGELOG.md.
+# It can also be started by hand: Actions -> release -> Run workflow
+
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [gradle.properties]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+env:
+  # Change this to false when the mod is no longer a beta
+  PRERELEASE: true
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: check version
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties | tr -d '[:space:]')
+          if [ -z "$version" ]; then
+            echo "::error::There is no version in gradle.properties"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "::notice::Version $version is already released. Change the version in gradle.properties for a new release."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: validate gradle wrapper
+        if: steps.check.outputs.new
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        if: steps.check.outputs.new
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: build
+        if: steps.check.outputs.new
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build
+      - name: create release
+        if: steps.check.outputs.new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          awk -v heading="## $VERSION" '{ sub(/\r$/, "") } /^## / { found = ($0 == heading); next } found' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section \"## $VERSION\""
+            exit 1
+          fi
+          gh release create "v$VERSION" "build/libs/bluemap-players-and-mounts-$VERSION.jar" \
+            --title "BlueMap Players & Mounts $VERSION" --notes-file notes.md --target "$GITHUB_SHA" --prerelease="$PRERELEASE"

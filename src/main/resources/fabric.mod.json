@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "bluemap-players-and-mounts",
+	"version": "${version}",
+	"name": "BlueMap Players & Mounts",
+	"description": "Live 3D players on BlueMap, with their mounts, boats and minecarts.",
+	"authors": [
+		"syrupderg"
+	],
+	"contact": {
+		"homepage": "https://github.com/syrupderg/bluemap-players-and-mounts",
+		"sources": "https://github.com/syrupderg/bluemap-players-and-mounts"
+	},
+	"license": "GPL-3.0-only",
+	"icon": "assets/bluemap-players-and-mounts/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.syrup.bpm.FabricEntrypoint"
+		]
+	},
+	"mixins": [
+		"bluemap-players-and-mounts.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": ">=26.1 <26.5-",
+		"java": ">=25",
+		"bluemap": ">=5.27",
+		"fabric-api": "*"
+	},
+	"breaks": {
+		"bluemap-player-models": "*"
+	}
+}
